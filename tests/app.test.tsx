@@ -146,3 +146,11 @@ test("with an access code set, visitors are asked for it", async () => {
   await screen.findByAltText("Result", {}, LONG);
   delete process.env.ACCESS_CODE;
 });
+
+test("works in browsers where scrolling returns a promise, as current Chrome does", async () => {
+  window.HTMLElement.prototype.scrollIntoView = () => Promise.resolve() as unknown as void;
+  render(<App demo />);
+  ask("a yellow cup");
+  await screen.findByAltText("Result", {}, LONG);
+  delete (window.HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+});

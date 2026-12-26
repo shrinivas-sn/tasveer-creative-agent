@@ -32,7 +32,10 @@ export function App({ demo }: { demo: boolean }) {
   const busy = last !== undefined && !last.error && (!last.turn || last.turn.state === "working");
 
   // Keep the newest message in view when something is added, not on every streamed word.
-  useEffect(() => end.current?.scrollIntoView?.({ block: "end" }), [exchanges.length, last?.turn?.state]);
+  useEffect(() => {
+    // Braces matter: current Chrome returns a promise here, and an effect may only return a clean-up.
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [exchanges.length, last?.turn?.state]);
 
   const patch = useCallback((key: string, change: Partial<Exchange>) => {
     setExchanges((all) => all.map((one) => (one.key === key ? { ...one, ...change } : one)));
