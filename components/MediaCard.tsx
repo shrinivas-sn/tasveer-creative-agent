@@ -5,13 +5,14 @@ type Props = {
   locked: boolean;
   onEdit: (media: Media) => void;
   onAnimate: (media: Media) => void;
+  onShown: () => void;
 };
 
-export function MediaCard({ media, locked, onEdit, onAnimate }: Props) {
+export function MediaCard({ media, locked, onEdit, onAnimate, onShown }: Props) {
   return (
     <figure className="result">
-      {media.kind === "image" && <img src={media.url} alt="Result" />}
-      {media.kind === "video" && <video src={media.url} controls playsInline loop />}
+      {media.kind === "image" && <img src={media.url} alt="Result" onLoad={onShown} />}
+      {media.kind === "video" && <video src={media.url} controls playsInline loop onLoadedMetadata={onShown} />}
       {media.kind === "audio" && <audio src={media.url} controls />}
       {media.kind === "file" && <p>Your file is ready to download.</p>}
       <figcaption>

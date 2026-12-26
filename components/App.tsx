@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { answer, ApiError, cancel, chatCost, deleteChat, follow, openChat, saveAccessCode } from "@/lib/api";
+import { answer, ApiError, cancel, chatCost, checkAccess, deleteChat, follow, openChat, saveAccessCode } from "@/lib/api";
 import { type ChatSummary, loadChats, saveChats, touchChat } from "@/lib/history";
 import type { Attachment, ChatRequest, Exchange, Media, Prompt, Shape, Turn } from "@/lib/types";
 import { AccessCode } from "./AccessCode";
@@ -28,6 +28,14 @@ export function App({ demo }: { demo: boolean }) {
 
   useEffect(() => setChats(loadChats()), []);
 
+  // Ask for the access code, or report a missing key, before the visitor does any work.
+  useEffect(() => {
+    checkAccess().catch((error) => {
+      if (error instanceof ApiError && error.status === 401) setLocked(true);
+      else setNotice((error as Error).message);
+    });
+  }, []);
+
   const last = exchanges.at(-1);
   const busy = last !== undefined && !last.error && (!last.turn || last.turn.state === "working");
 
@@ -36,6 +44,9 @@ export function App({ demo }: { demo: boolean }) {
     // Braces matter: current Chrome returns a promise here, and an effect may only return a clean-up.
     end.current?.scrollIntoView?.({ block: "end" });
   }, [exchanges.length, last?.turn?.state]);
+
+  // A picture has no height until it loads, so without this its buttons stay below the screen.
+  const showEnd = () => end.current?.scrollIntoView?.({ block: "end" });
 
   const patch = useCallback((key: string, change: Partial<Exchange>) => {
     setExchanges((all) => all.map((one) => (one.key === key ? { ...one, ...change } : one)));
@@ -58,15 +69,16 @@ export function App({ demo }: { demo: boolean }) {
       };
       try {
         await follow(start, onTurn, signal);
-        if (known && !signal.aborted) {
-          const { usd, partial } = await chatCost(known);
-          if (!signal.aborted) setCost(`${partial ? "At least " : ""}$${usd.toFixed(2)} used in this chat`);
-        }
       } catch (error) {
         if (signal.aborted) return;
         if (error instanceof ApiError && error.status === 401) setLocked(true);
         patch(key, { error: (error as Error).message });
+        return;
       }
+      if (!known || signal.aborted) return;
+      // The cost line is extra. If it can't load, the result must not look like a failure.
+      const cost = await chatCost(known).catch(() => undefined);
+      if (cost && !signal.aborted) setCost(`${cost.partial ? "At least " : ""}$${cost.usd.toFixed(2)} used in this chat`);
     },
     [patch],
   );
@@ -162,8 +174,9 @@ export function App({ demo }: { demo: boolean }) {
   if (locked) {
     return (
       <AccessCode
-        onSubmit={(code) => {
+        onSubmit={async (code) => {
           saveAccessCode(code);
+          await checkAccess(); // throws on a wrong code, and the form says so
           setLocked(false);
           if (last?.error) retry(last); // carry on with what they had asked for
         }}
@@ -196,6 +209,7 @@ export function App({ demo }: { demo: boolean }) {
               onRetry={() => retry(exchange)}
               onEdit={edit}
               onAnimate={animate}
+              onShown={showEnd}
             />
           ))}
           <div ref={end} />

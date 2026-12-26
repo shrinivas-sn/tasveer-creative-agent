@@ -11,10 +11,11 @@ type Props = {
   onRetry: () => void;
   onEdit: (media: Media) => void;
   onAnimate: (media: Media) => void;
+  onShown: () => void;
 };
 
 /** One request from the user with everything the agent did for it. */
-export function ExchangeView({ exchange, locked, onReply, onStop, onRetry, onEdit, onAnimate }: Props) {
+export function ExchangeView({ exchange, locked, onReply, onStop, onRetry, onEdit, onAnimate, onShown }: Props) {
   const { prompt, turn, error } = exchange;
   const working = !error && (!turn || turn.state === "working");
   const problem = error ?? turn?.error;
@@ -47,7 +48,7 @@ export function ExchangeView({ exchange, locked, onReply, onStop, onRetry, onEdi
         {turn && turn.media.length > 0 && (
           <div className="media">
             {turn.media.map((media) => (
-              <MediaCard key={media.id} media={media} locked={locked} onEdit={onEdit} onAnimate={onAnimate} />
+              <MediaCard key={media.id} media={media} locked={locked} onEdit={onEdit} onAnimate={onAnimate} onShown={onShown} />
             ))}
           </div>
         )}

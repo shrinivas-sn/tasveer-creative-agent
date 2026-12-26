@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 process.env.DEMO = "1";
 process.env.DEMO_MS = "1000";
 const { App } = await import("../components/App");
+const access = await import("../app/api/access/route");
 const chat = await import("../app/api/chat/route");
 const response = await import("../app/api/responses/[id]/route");
 const answer = await import("../app/api/responses/[id]/answer/route");
@@ -18,6 +19,7 @@ const files = await import("../app/api/demo-files/[id]/route");
 const { demoStore } = await import("../lib/demo-fal");
 
 let dropStreams = 0; // how many of the next streams to cut after their first line
+let costDown = false;
 
 globalThis.fetch = (async (path: string, init?: RequestInit) => {
   const { signal: _signal, ...rest } = init ?? {};
@@ -25,12 +27,16 @@ globalThis.fetch = (async (path: string, init?: RequestInit) => {
   const [, , area, id, action] = path.split("/");
   const context = { params: Promise.resolve({ id }) };
   if (area === "chat") return cut(await chat.POST(request));
+  if (area === "access") return access.GET(request);
   if (area === "upload") return upload.POST(request);
   if (area === "demo-files") return files.PUT(request, context);
   if (area === "responses" && action === "answer") return answer.POST(request, context);
   if (area === "responses" && action === "cancel") return cancel.POST(request, context);
   if (area === "responses") return cut(await response.GET(request, context));
-  if (action === "cost") return cost.GET(request, context);
+  if (action === "cost") {
+    if (costDown) return Response.json({ error: "Couldn't reach fal just now." }, { status: 502 });
+    return cost.GET(request, context);
+  }
   return request.method === "DELETE" ? conversation.DELETE(request, context) : conversation.GET(request, context);
 }) as typeof fetch;
 
@@ -137,14 +143,45 @@ test("an old chat reopens with its results, and can be deleted", async () => {
   assert.equal(screen.queryByRole("button", { name: "a blue lamp" }), null);
 });
 
-test("with an access code set, visitors are asked for it", async () => {
+test("with an access code set, visitors are asked for it before anything else", async () => {
   process.env.ACCESS_CODE = "mango";
   render(<App demo />);
-  ask("a cat");
-  fireEvent.change(await screen.findByLabelText("Access code", {}, LONG), { target: { value: "mango" } });
+  const box = await screen.findByLabelText("Access code", {}, LONG);
+  fireEvent.change(box, { target: { value: "banana" } });
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByText(/didn't work/, {}, LONG);
+  fireEvent.change(box, { target: { value: "mango" } });
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+  // The photo starters upload first, so the code has to be in place by now.
+  fireEvent.click(await screen.findByRole("button", { name: /Pet portrait/ }, LONG));
+  const photo = new File(["x"], "dog.jpg", { type: "image/jpeg" });
+  fireEvent.change(screen.getByLabelText("Photo for the chosen starter"), { target: { files: [photo] } });
   await screen.findByAltText("Result", {}, LONG);
   delete process.env.ACCESS_CODE;
+});
+
+test("a cost line that can't load never offers to pay for the result again", async () => {
+  costDown = true;
+  render(<App demo />);
+  ask("a red kite");
+  await screen.findByAltText("Result", {}, LONG);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(screen.queryByRole("button", { name: "Try again" }), null);
+  costDown = false;
+});
+
+test("the page scrolls again once a result has loaded, so its buttons are visible", async () => {
+  let scrolls = 0;
+  window.HTMLElement.prototype.scrollIntoView = () => void (scrolls += 1);
+  render(<App demo />);
+  ask("a paper boat");
+  const picture = await screen.findByAltText("Result", {}, LONG);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const before = scrolls;
+  fireEvent.load(picture);
+  assert.equal(scrolls, before + 1);
+  delete (window.HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
 });
 
 test("works in browsers where scrolling returns a promise, as current Chrome does", async () => {

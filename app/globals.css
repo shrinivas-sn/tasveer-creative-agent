@@ -28,7 +28,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .new { width: 100%; margin-bottom: 12px; }
 .chat { display: flex; border-radius: 10px; }
 .chat.current { background: var(--panel); }
-.chat button { border: 0; background: none; }
+.chat button { border: 0; background: none; min-width: 40px; }
 .chat-title { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-delete { color: var(--soft); }
 
@@ -69,7 +69,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 
 .media { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .result { margin: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); }
-.result img, .result video { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: var(--side); }
+.result img, .result video { display: block; width: 100%; max-height: 55vh; object-fit: contain; background: var(--side); }
 .result figcaption { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
 .error { background: var(--bad); border-radius: 12px; padding: 12px 14px; display: grid; gap: 10px; justify-items: start; }
 
@@ -77,10 +77,11 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .composer textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); resize: vertical; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .controls .primary { margin-left: auto; }
-.check { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.check { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: 0.9rem; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--side); border-radius: 10px; padding: 4px 10px; font-size: 0.9rem; }
-.chip button { border: 0; background: none; min-height: 28px; padding: 0 6px; }
+.chip button { border: 0; background: none; min-width: 40px; }
 
 .gate { max-width: 380px; margin: 18vh auto 0; padding: 16px; display: grid; gap: 12px; }
 
@@ -91,4 +92,6 @@ legend { font-weight: 600; margin-bottom: 8px; }
   .side.open { display: block; }
   .shade { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); z-index: 1; }
   .composer textarea { font-size: 16px; } /* smaller text makes iPhones zoom in */
+  .controls select { flex: 1; min-width: 0; } /* shares a row with the photo button */
+  .result img, .result video { max-height: 42dvh; } /* leaves room for the buttons under it */
 }

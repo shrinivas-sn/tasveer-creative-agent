@@ -86,6 +86,11 @@ export async function cancel(responseId: string) {
   await call(`/api/responses/${responseId}/cancel`, "POST", {});
 }
 
+/** Rejects with status 401 when the visitor still needs the access code. */
+export async function checkAccess() {
+  await call("/api/access");
+}
+
 export async function openChat(id: string, signal: AbortSignal): Promise<Exchange[]> {
   return (await (await call(`/api/conversations/${id}`, "GET", undefined, signal)).json()).exchanges;
 }
