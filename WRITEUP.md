@@ -1,5 +1,7 @@
 # Tasveer: write-up
 
+**Status: Tasveer has only run in demo mode and in tests against a stand-in for fal. It has not been tested against live fal.**
+
 ## The users and their problems
 
 I built for someone who runs a small shop or wants a good photo, and has never written a prompt.
@@ -20,7 +22,7 @@ I built for someone who runs a small shop or wants a good photo, and has never w
 | Your own photo, video or link | Most useful work starts from something the user has. |
 | Past chats with results | People come back for yesterday's picture. |
 
-I put failure handling ahead of extra features. A dropped connection resumes the same run, a retry never starts a second paid run, and a run that half fails still shows what it made.
+I put failure handling ahead of extra features. The app is built so that a dropped connection resumes the same run, a retry does not start a second paid run, and a run that half fails still shows what it made. I have checked this only against the stand-in, not live fal.
 
 ## What I cut for Version 2, in order
 
@@ -35,8 +37,8 @@ I put failure handling ahead of extra features. A dropped connection resumes the
 ## What I learned
 
 - **The newest version isn't always the right one.** The Agent methods are in `1.11.0-alpha.4` of the SDK and missing from the releases after it. I pinned that version and wrote down why.
-- **Each streamed update is the whole state, not the next piece.** Replacing the old state made reconnecting simple.
-- **Closing the page doesn't stop the agent.** So Stop has to tell fal, and a reload has to find the run again.
+- **The app treats each streamed update as the whole state, not the next piece.** Replacing the old state made reconnecting simple.
+- **Closing the page should not stop the agent.** So Stop has to tell fal, and a reload has to find the run again.
 - **One shared account changes the design.** Asking fal for "all chats" would show every visitor's chats, so the list stays in the user's browser.
 - **A stand-in for fal paid for itself.** I could test stops, failures and lost connections without spending credit.
 

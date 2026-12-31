@@ -2,6 +2,8 @@
 
 Say what you want, or tap a starter and add one photo. An agent built on the fal Agent SDK plans the work, asks when something is unclear, and puts the picture or video in the chat.
 
+**Status: this app has only run in demo mode and in tests against a stand-in for fal. It has not been tested against live fal**, so anything below about real runs is how it is designed to work, not something observed.
+
 ## Version 1: what is built
 
 1. **One-tap starters** for products, people, pets, photo to video, and a festival poster. A first-time user gets a result without writing a prompt.
@@ -32,7 +34,7 @@ npm install
 npm run demo        # no key needed: sample pictures, no AI
 ```
 
-Open http://localhost:3000. For real results:
+Open http://localhost:3000. For real results (these steps have not been tried yet):
 
 1. Create a key on fal with the **AGENT** permission preset, and add a little credit.
 2. Copy `.env.example` to `.env.local` and fill it in.
@@ -45,7 +47,7 @@ Open http://localhost:3000. For real results:
 | `ACCESS_CODE` | On a public link | Visitors type this code first, because each run spends your credit. |
 | `DEMO` | No | `1` runs without a key and shows sample pictures. |
 
-To deploy, import the repo in Vercel and set the same variables there.
+It has not been deployed. The plan is to import the repo in Vercel and set the same variables there.
 
 ## How it works
 
@@ -69,7 +71,7 @@ Browser ── file ──> fal storage (one-time address from /api/upload)
 ### Choices worth knowing
 
 - **SDK version is pinned to `1.11.0-alpha.4`.** The Agent methods are in that release and not in the newer `alpha.5`, `alpha.6` or `1.11.0`, so an upgrade would break the app.
-- **No second charge on a retry.** Each request carries a key that fal remembers. After the first reply, the app follows the run by its id.
+- **Built to avoid a second charge on a retry.** Each request carries a key meant to let fal recognise a repeat. After the first reply, the app follows the run by its id. Not yet tested on live fal.
 - **No database.** What was said is read back from fal. The list of chats stays in the browser, because all visitors share one fal account and must not see each other's chats.
 - **Uploads skip our server.** Many hosts cap a request at a few MB, which is too small for video.
 
@@ -85,6 +87,6 @@ npm test
 npm run typecheck
 ```
 
-The tests run the real components, routes and SDK against the demo stand-in. They cover the main flow, starters, questions, approvals, stop, failure, a dropped connection, reopening and the access code. They don't call fal; `npm run check` does.
+The tests run the real components, routes and SDK against the demo stand-in. They cover the main flow, starters, questions, approvals, stop, failure, a dropped connection, reopening and the access code. They don't call fal. `npm run check` is written to call it, but has not been run with a real key.
 
 AI coding tools were used to build this, as the brief allows.
